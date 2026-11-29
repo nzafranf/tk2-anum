@@ -4,8 +4,8 @@
 
 % ---- Judul (1 baris, tidak dinomori) ----
 \begin{center}
-{\Large\bfseries Soal 2: Prediksi Data Hilang dengan Interpolasi Polinomial dan Spline}\par\medskip
-Kelompok A9 -- TK 2 Analisis Numerik
+{\Large\bfseries Prediksi Data Hilang dengan Polinomial dan Spline}\par\medskip
+Kelompok A9 -- Soal 2, TK 2 Analisis Numerik
 \end{center}
 
 % ---- Rangkuman (~1/2 halaman, tidak dinomori). Ditulis TERAKHIR. ----
@@ -20,16 +20,215 @@ Kelompok A9 -- TK 2 Analisis Numerik
 % TODO (ditulis terakhir).
 
 \section{Data}\label{sec:data}
-% Tabel 2 (latih) dan Tabel 3 (uji) dari soal; pemetaan x = 2t/9 - 1.
+Data berupa waktu $t$ dalam detik dan amplitudo getaran tanah $z$ dalam
+milimeter. Sepuluh pasangan $(t_i,z_i)$, dengan $i=0,\ldots,9$, pada
+Tabel~\ref{tab:latih} dipakai untuk membentuk model. Lima sampel cadangan
+pada Tabel~\ref{tab:uji} hanya dipakai untuk evaluasi setelah koefisien
+terbentuk; nilainya tidak digunakan untuk memilih titik atau menghitung
+koefisien. Angka masukan mengikuti seluruh digit pada soal.
+\begin{table}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering\vspace{0pt}
+\caption{Data latih untuk pembentukan seluruh model.}\label{tab:latih}
+\begin{tabular}{rrr}\toprule
+$i$ & $t_i$ (detik) & $z_i$ (mm)\\\midrule
+\isitabel{generated/data_train.tex}
+\bottomrule\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering\vspace{0pt}
+\caption{Data uji untuk menilai prediksi.}\label{tab:uji}
+\begin{tabular}{rr}\toprule
+$t$ (detik) & $z$ (mm)\\\midrule
+\isitabel{generated/data_test.tex}
+\bottomrule\end{tabular}
+\end{minipage}
+\end{table}
+Untuk polinomial, waktu dipetakan menjadi variabel tak berdimensi
+\begin{equation}\label{eq:normalisasi}
+x(t)=\frac{2t}{9}-1,\qquad 0\leq t\leq9,
+\end{equation}
+sehingga $x\in[-1,1]$. Pemetaan ini membatasi besar pangkat pada matriks
+Vandermonde, tetapi tidak menghilangkan kemungkinan galat pembulatan.
+Spline tetap memakai koordinat waktu asli. Data disimpan dalam
+\texttt{soal2/code/data.py}; semua algoritma pembentukan dan evaluasi
+berada di \texttt{soal2/code/models.py}.
 
 \section{Interpolasi Polinomial Basis Standar}\label{sec:poly}
-% Tugas (i): indeks i_j = floor(9j/d + 1/2), Vandermonde, Gauss pivot parsial, Horner; tabel koefisien semua derajat.
+Untuk setiap derajat $d=2,\ldots,9$, dipilih $N=d+1$ titik dengan indeks
+\begin{equation}
+i_j=\left\lfloor\frac{9j}{d}+\frac12\right\rfloor,
+\qquad j=0,\ldots,d.
+\end{equation}
+Implementasi memakai $(18j+d)\mathbin{//}(2d)$, dengan $//$ pembagian
+integer ke bawah. Bentuk ini menghindari perbedaan pembulatan pada kasus
+setengah: untuk $d=2$, misalnya, indeks tengah adalah 5.
+Tabel~\ref{tab:indeks} memperlihatkan bahwa setiap derajat mengambil
+kedua ujung interval dan memakai tepat $d+1$ titik yang berbeda.
+\begin{table}[H]\centering
+\caption{Indeks data latih yang digunakan tiap derajat.}\label{tab:indeks}
+\begin{tabular}{rl}\toprule
+$d$ & Indeks terpilih $i_j$\\\midrule
+\isitabel{generated/poly_nodes.tex}
+\bottomrule\end{tabular}
+\end{table}
+Dengan $x_j=x(t_{i_j})$, polinomial ditulis sebagai
+$p_d(x)=\sum_{k=0}^{d}\gamma_k x^k$. Koefisien
+$\boldsymbol\gamma=(\gamma_0,\ldots,\gamma_d)^\T$ memenuhi
+\begin{equation}\label{eq:vandermonde}
+V\boldsymbol\gamma=\mathbf y,\qquad
+V_{jk}=x_j^k,\quad y_j=z_{i_j},\quad 0\leq j,k\leq d.
+\end{equation}
+Kolom pertama $V$ diisi satu, kolom kedua menyalin $x_j$, dan kolom
+selanjutnya dibentuk dengan perkalian berulang. Karena titik terpilih
+berbeda, sistem interpolasi memiliki solusi unik dalam aritmetika eksak.
+
+Sistem~\eqref{eq:vandermonde} diselesaikan dengan eliminasi Gauss berpivot
+parsial dan substitusi mundur, diringkas pada Kode~\ref{alg:poly}.
+Pertukaran baris juga diterapkan pada ruas kanan; masukan asli tidak
+berubah karena eliminasi bekerja pada salinan. Pivot nol ditolak sebagai
+sistem singular. Implementasi tidak memakai solver pustaka.
+\begin{algorithm}[H]
+\caption{Pembentukan polinomial dengan Gauss pivot parsial.}\label{alg:poly}
+\begin{algorithmic}[1]
+\Require Data latih $(t_i,z_i)$, derajat $d$; $N=d+1$
+\Ensure Koefisien $\gamma_0,\ldots,\gamma_d$
+\State Pilih $i_j$; hitung $x_j$; bentuk $A\gets V$, $\mathbf y\gets(z_{i_j})$
+\For{$k=0,\ldots,N-1$}
+  \State $p\gets\arg\max_{i=k,\ldots,N-1}|A_{ik}|$
+  \State Jika $A_{pk}=0$, hentikan; tukar baris $k,p$ pada $A$ dan $\mathbf y$
+  \For{$i=k+1,\ldots,N-1$}
+    \State $m\gets A_{ik}/A_{kk}$; $A_{ik}\gets0$
+    \For{$j=k+1,\ldots,N-1$}
+      \State $A_{ij}\gets A_{ij}-mA_{kj}$
+    \EndFor
+    \State $y_i\gets y_i-my_k$
+  \EndFor
+\EndFor
+\For{$i=N-1,\ldots,0$}
+  \State $v\gets y_i$
+  \For{$j=i+1,\ldots,N-1$}
+    \State $v\gets v-A_{ij}\gamma_j$
+  \EndFor
+  \State $\gamma_i\gets v/A_{ii}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+Setelah koefisien terbentuk, nilai prediksi pada waktu $t$ adalah
+$\widehat z(t)=p_d(x(t))$. Fungsi \texttt{horner} mengevaluasinya dengan
+memulai $v=\gamma_d$, kemudian mengulang
+\begin{equation}
+v\gets vx(t)+\gamma_k,\qquad k=d-1,d-2,\ldots,0.
+\end{equation}
+Dengan demikian evaluasi memakai $d$ perkalian dan $d$ penjumlahan per
+titik, ditambah pemetaan~\eqref{eq:normalisasi}.
+Seluruh koefisien disajikan bersama pada Tabel~\ref{tab:coefpoly}
+di Lampiran. Baris $k$ menyatakan koefisien $\gamma_k$ dari $x^k$,
+bukan koefisien dari $t^k$; karena $x$ tak berdimensi, seluruh $\gamma_k$
+bersatuan mm. Tanda ``--'' berarti pangkat tersebut berada
+di atas derajat model. Tabel dibulatkan untuk tampilan; evaluasi tetap
+memakai koefisien presisi penuh.
 
 \section{Spline Linear}\label{sec:linspline}
-% Tugas (ii): koefisien per segmen dalam koordinat lokal t - t_i.
+Spline linear memakai seluruh titik latih. Untuk segmen
+$[t_i,t_{i+1}]$, $i=0,\ldots,8$, definisikan panjang segmen
+$h_i=t_{i+1}-t_i>0$ dan koordinat lokal $u=t-t_i$. Spline adalah
+\begin{equation}\label{eq:linear}
+L_i(t)=a_i+b_i u,\qquad
+a_i=z_i,\qquad b_i=\frac{z_{i+1}-z_i}{h_i}.
+\end{equation}
+Prosedur \texttt{fit\_linear\_spline} menghitung $h_i$, menyalin $z_i$
+sebagai $a_i$, lalu menghitung selisih amplitudo dan membaginya dengan
+$h_i$ untuk memperoleh $b_i$. Tabel~\ref{tab:coeflinear} menunjukkan
+koefisien masing-masing segmen. Nilai $a_i$ adalah amplitudo di ujung
+kiri; $b_i$ adalah kemiringan dalam mm/detik. Nilai spline di kedua
+ujung segmen tepat sama dengan data latih dalam aritmetika eksak,
+sehingga spline kontinu, meskipun kemiringannya dapat berubah di simpul.
+\begin{table}[H]\centering
+\caption{Koefisien spline linear dalam koordinat $u=t-t_i$.}\label{tab:coeflinear}
+\begin{tabular}{rcrr}\toprule
+$i$ & Interval (detik) & $a_i$ (mm) & $b_i$ (mm/detik)\\\midrule
+\isitabel{generated/coef_linear.tex}
+\bottomrule\end{tabular}
+\end{table}
+Evaluasi memilih segmen dengan pencarian biner, lalu menghitung
+$L_i(t)=a_i+b_i(t-t_i)$. Pada simpul interior dipakai segmen kanan;
+$t=9$ memakai segmen terakhir. Evaluasi di luar interval data ditolak.
+Aturan pemilihan segmen ini juga dipakai untuk spline kubik.
 
 \section{Spline Kubik Natural}\label{sec:cubspline}
-% Tugas (iii): sebutkan algoritma (mis. Sauer); koefisien per segmen dalam t - t_i.
+Spline kubik memakai bentuk lokal
+\begin{equation}\label{eq:cubic}
+S_i(t)=a_i+b_i u+c_i u^2+d_i u^3,\qquad u=t-t_i,
+\end{equation}
+dengan $i=0,\ldots,8$. Syarat interpolasi adalah
+$S_i(t_i)=z_i$ dan $S_i(t_{i+1})=z_{i+1}$. Pada setiap simpul interior,
+nilai, turunan pertama, dan turunan kedua dari dua segmen yang bertemu
+harus sama. Syarat batas natural menetapkan turunan kedua nol di
+$t_0$ dan $t_9$.
+
+Pembentukan mengikuti sistem koefisien spline natural Sauer~\cite{sauer},
+dengan eliminasi tridiagonal Thomas yang diimplementasikan sendiri.
+Definisikan $c_i=S''(t_i)/2$ pada semua simpul dan
+$s_i=(z_{i+1}-z_i)/h_i$ pada setiap segmen. Koefisien pada simpul
+interior memenuhi
+\begin{equation}\label{eq:tridiagonal}
+h_{i-1}c_{i-1}+2(h_{i-1}+h_i)c_i+h_i c_{i+1}
+=3(s_i-s_{i-1}),\quad i=1,\ldots,8,
+\end{equation}
+dengan $c_0=c_9=0$. Karena $h_i>0$, diagonal sistem interior lebih besar
+dari jumlah nilai mutlak elemen di luar diagonal pada baris yang sama;
+eliminasi tridiagonal dapat dilakukan tanpa pertukaran baris.
+Setelah $c_i$ diketahui, koefisien segmen dihitung melalui
+\begin{equation}\label{eq:coefcubic}
+a_i=z_i,\qquad
+b_i=s_i-\frac{h_i}{3}(2c_i+c_{i+1}),\qquad
+d_i=\frac{c_{i+1}-c_i}{3h_i}.
+\end{equation}
+Kode~\ref{alg:cubic} merangkum sweep maju dan mundur. Di sini $n$ adalah
+jumlah titik, $\mu_i$ koefisien atas yang telah dinormalisasi, $v_i$
+ruas kanan tereduksi, dan $\ell_i$ pivot tereduksi. Dengan hanya menyimpan
+vektor, pembentukan memerlukan waktu dan penyimpanan yang linear
+terhadap jumlah titik.
+\begin{algorithm}[H]
+\caption{Spline kubik natural dengan sweep Thomas.}\label{alg:cubic}
+\begin{algorithmic}[1]
+\Require Titik terurut $(t_i,z_i)$, $i=0,\ldots,n-1$
+\Ensure Koefisien lokal $(a_i,b_i,c_i,d_i)$ setiap segmen
+\State Hitung $h_i=t_{i+1}-t_i$ dan $s_i=(z_{i+1}-z_i)/h_i$
+\State Inisialisasi seluruh $\mu_i,v_i,c_i$ dengan nol
+\For{$i=1,\ldots,n-2$}
+  \State $r_i\gets3(s_i-s_{i-1})$
+  \State $\ell_i\gets2(h_{i-1}+h_i)-h_{i-1}\mu_{i-1}$
+  \State $\mu_i\gets h_i/\ell_i$
+  \State $v_i\gets(r_i-h_{i-1}v_{i-1})/\ell_i$
+\EndFor
+\For{$i=n-2,\ldots,1$}
+  \State $c_i\gets v_i-\mu_i c_{i+1}$
+\EndFor
+\State Hitung $a_i,b_i,d_i$ dengan Persamaan~\eqref{eq:coefcubic}
+\end{algorithmic}
+\end{algorithm}
+Tabel~\ref{tab:coefcubic} memuat hasil pembentukan untuk sembilan segmen.
+Satuan $a_i,b_i,c_i,d_i$ berturut-turut adalah mm, mm/detik,
+mm/detik$^2$, dan mm/detik$^3$. Koefisien $c_0=0$ memenuhi syarat batas
+kiri. Di batas kanan, $2c_8+6d_8h_8=0$; $c_8$ sendiri tidak harus nol,
+karena ia adalah koefisien di ujung kiri segmen terakhir.
+\begin{table}[H]\centering\small
+\caption{Koefisien spline kubik natural dalam koordinat $u=t-t_i$.}\label{tab:coefcubic}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rcrrrr}\toprule
+$i$ & Interval (detik) & $a_i$ & $b_i$ & $c_i$ & $d_i$\\\midrule
+\isitabel{generated/coef_cubic.tex}
+\bottomrule\end{tabular}
+\end{table}
+Evaluasi memakai Horner lokal,
+$S_i(t)=a_i+u\bigl(b_i+u(c_i+ud_i)\bigr)$.
+Pengujian pada \texttt{soal2/code/test\_models.py} memeriksa interpolasi
+di semua simpul, kesamaan turunan pertama dan kedua antarsegmen, serta
+kedua syarat batas natural. Pengujian juga memakai simpul tidak seragam
+dan kasus dua titik yang harus menghasilkan garis lurus.
 
 \section{Prediksi dan Galat}\label{sec:galat}
 % Tugas (iv): tabel z_hat, z, |z_hat - z|, norma l2 untuk tiap model.
@@ -58,4 +257,23 @@ Kelompok A9 -- TK 2 Analisis Numerik
 \appendix
 \section{Lampiran}
 % Kode program (bukan pseudocode), tabel koefisien rinci.
+\subsection{Koefisien polinomial}\label{app:coefpoly}
+Tabel~\ref{tab:coefpoly} menyatukan koefisien seluruh derajat.
+Angka ditampilkan dengan delapan digit signifikan; berkas
+\texttt{soal2/results/coef\_poly.csv} menyimpan presisi penuh.
+Koefisien yang besar dapat saling meniadakan saat evaluasi, sehingga
+pembulatan pada tabel tidak dipakai kembali untuk menghitung prediksi.
+Seluruh tabel data dan koefisien dihasilkan oleh
+\texttt{soal2/code/export\_models.py}, lalu dimasukkan ke laporan dari
+\texttt{report/generated/}; angka tidak diketik ulang secara manual.
+\begin{table}[H]\centering
+\caption{Koefisien $\gamma_k$ dari $x^k$ untuk semua derajat polinomial.}\label{tab:coefpoly}
+\begingroup\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{r*{8}{r}}\toprule
+$k$ & $d=2$ & $d=3$ & $d=4$ & $d=5$ & $d=6$ & $d=7$ & $d=8$ & $d=9$\\\midrule
+\isitabel{generated/coef_poly.tex}
+\bottomrule\end{tabular}
+\endgroup
+\end{table}
+% TODO 2B: lampiran tambahan jika diperlukan.
 \end{document}
