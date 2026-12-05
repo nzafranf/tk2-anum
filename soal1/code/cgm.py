@@ -8,7 +8,7 @@ from typing import Callable
 
 import numpy as np
 
-from common import MAX_ITER, TOL, Problem, Result
+from common import MAX_ITER, TOL, Problem, Result, norm2
 
 
 def beta_fr(g_new: np.ndarray, g_old: np.ndarray, d_old: np.ndarray) -> float:
@@ -41,7 +41,7 @@ def cgm(prob: Problem, x0: np.ndarray, linesearch: Callable, beta: str,
     fx = prob.f(x)
     g = prob.grad(x)
     d = -g
-    path, gh = [x.copy()], [float(np.linalg.norm(g))]
+    path, gh = [x.copy()], [norm2(g)]
     k = 0
     while gh[-1] > tol and k < max_iter:
         if float(g @ d) >= 0.0:
@@ -59,7 +59,7 @@ def cgm(prob: Problem, x0: np.ndarray, linesearch: Callable, beta: str,
         g = g_new
         k += 1
         path.append(x.copy())
-        gh.append(float(np.linalg.norm(g)))
+        gh.append(norm2(g))
     return Result(name=f"CGM-{beta}", x=x, f=fx, gnorm=gh[-1], iters=k,
                   n_f=prob.n_f, n_g=prob.n_g, converged=gh[-1] <= tol,
                   path=path, gnorm_hist=gh)

@@ -26,9 +26,10 @@ Python 3.12, lalu `pip install -r requirements.txt`.
 ```bash
 python soal1/code/run_experiments.py     # hasil Soal 1 -> soal1/results/
 python soal2/code/run_experiments.py     # hasil Soal 2 -> soal2/results/
+python soal2/code/verify_flops.py         # verifikasi hitungan FLOP dengan penghitung operasi
 python soal2/code/export_report.py        # tabel LaTeX bagian 6-10 -> soal2/report/generated/
 python build.py soal1                    # cek cepat satu laporan -> build/soal1/soal1.pdf
-python build.py                          # PDF gabungan + ZIP -> submission/
+python build.py                          # PDF gabungan + ZIP + Kontribusi_A9.pdf -> submission/
 ```
 
 Butuh `pdflatex` (MiKTeX/TeX Live) di PATH. Tiap laporan bisa dikompilasi sendiri-sendiri

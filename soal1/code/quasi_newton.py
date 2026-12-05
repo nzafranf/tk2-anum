@@ -9,7 +9,7 @@ from typing import Callable
 
 import numpy as np
 
-from common import MAX_ITER, TOL, Problem, Result
+from common import MAX_ITER, TOL, Problem, Result, norm2
 
 
 def inv2x2(B: np.ndarray) -> np.ndarray | None:
@@ -61,7 +61,7 @@ def quasi_newton(prob: Problem, x0: np.ndarray, linesearch: Callable, update: st
     fx = prob.f(x)
     g = prob.grad(x)
     B = np.eye(2)
-    path, gh = [x.copy()], [float(np.linalg.norm(g))]
+    path, gh = [x.copy()], [norm2(g)]
     k = 0
     while gh[-1] > tol and k < max_iter:
         B_inv = inv2x2(B)
@@ -87,7 +87,7 @@ def quasi_newton(prob: Problem, x0: np.ndarray, linesearch: Callable, update: st
         x, g = x_new, g_new
         k += 1
         path.append(x.copy())
-        gh.append(float(np.linalg.norm(g)))
+        gh.append(norm2(g))
     return Result(name=f"QN-{update}", x=x, f=fx, gnorm=gh[-1], iters=k,
                   n_f=prob.n_f, n_g=prob.n_g, converged=gh[-1] <= tol,
                   path=path, gnorm_hist=gh)

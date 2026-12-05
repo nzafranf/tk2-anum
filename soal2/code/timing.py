@@ -32,6 +32,31 @@ def time_callable(fn, n_calls: int = N_CALLS, n_runs: int = N_RUNS, n_warmup: in
     return median(per_call)
 
 
+def _cpu_name() -> str:
+    """Nama CPU yang terbaca manusia (registri Windows, /proc/cpuinfo Linux, sysctl macOS)."""
+    try:
+        if sys.platform == "win32":
+            import winreg
+            key = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as k:
+                return str(winreg.QueryValueEx(k, "ProcessorNameString")[0]).strip()
+        if sys.platform.startswith("linux"):
+            with open("/proc/cpuinfo", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("model name"):
+                        return line.split(":", 1)[1].strip()
+        if sys.platform == "darwin":
+            import subprocess
+            return subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+    except Exception:
+        pass
+    return platform.processor() or platform.machine()
+
+
 def environment_info() -> dict[str, str]:
-    return {"python": sys.version.split()[0], "numpy": np.__version__,
-            "os": platform.platform(), "cpu": platform.processor()}
+    import os
+    clock = time.get_clock_info("perf_counter")
+    return {"python": sys.version.split()[0], "implementation": platform.python_implementation(),
+            "numpy": np.__version__, "os": platform.platform(), "cpu": _cpu_name(),
+            "logical_cpus": str(os.cpu_count()), "clock": "time.perf_counter_ns",
+            "clock_monotonic": str(clock.monotonic), "clock_resolution_ns": f"{clock.resolution * 1e9:g}"}

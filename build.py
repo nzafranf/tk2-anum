@@ -20,6 +20,7 @@ STEM = "TK2_A9_2406402542_2406429563_2406397196_2406431334"
 
 PARTS = {  # nama -> (folder kerja, berkas tex)
     "cover": (ROOT / "common", "cover.tex"),
+    "kontribusi": (ROOT / "common", "kontribusi.tex"),
     "soal1": (ROOT / "soal1" / "report", "soal1.tex"),
     "soal2": (ROOT / "soal2" / "report", "soal2.tex"),
 }
@@ -66,6 +67,9 @@ def main() -> None:
                 merged.insert_pdf(part)
         merged.save(pdf, garbage=4, deflate=True)
     print("PDF:", pdf)
+    kontribusi = OUT / "Kontribusi_A9.pdf"   # dikumpulkan terpisah (Petunjuk Penulisan, butir 8)
+    kontribusi.write_bytes(latex("kontribusi").read_bytes())
+    print("Kontribusi (berkas terpisah):", kontribusi)
     print("ZIP:", package(pdf))
 
 

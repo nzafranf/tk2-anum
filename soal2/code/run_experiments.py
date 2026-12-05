@@ -26,6 +26,12 @@ from models import (
 
 from timing import time_callable, environment_info
 
+def idn(name: str) -> str:
+    """Label model berbahasa Indonesia untuk legenda grafik."""
+    return (name.replace("Polynomial", "Polinomial").replace("Linear Spline", "Spline linear")
+            .replace("Natural Cubic Spline", "Spline kubik natural"))
+
+
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 GENERATED = (
     Path(__file__).resolve().parents[1]
@@ -95,7 +101,7 @@ def plot_curves(models):
         axes[1].plot(
             t_grid,
             models[name].eval(t_grid),
-            label=name
+            label=idn(name)
         )
 
     axes[0].set_title("Interpolasi Polinomial")
@@ -134,7 +140,7 @@ def plot_errors(errors):
             group["t"],
             group["abs_error"],
             marker="o",
-            label=name
+            label=idn(name)
         )
 
     axes[0].set_title("Galat Absolut")
@@ -157,14 +163,14 @@ def plot_errors(errors):
         l2["Linear Spline"],
         color="tab:green",
         linestyle="--",
-        label="Linear Spline"
+        label="Spline linear"
     )
 
     axes[1].axhline(
         l2["Natural Cubic Spline"],
         color="tab:red",
         linestyle="--",
-        label="Natural Cubic Spline"
+        label="Spline kubik natural"
     )
 
     axes[1].set_title("Perbandingan Norma L2")

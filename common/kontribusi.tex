@@ -1,0 +1,39 @@
+\documentclass[12pt,a4paper]{article}
+\input{preamble.tex}
+% Tanda tangan: taruh di ignore/ (tidak ikut git). Bila berkas belum ada, diberi ruang kosong.
+\newcommand{\ttd}[1]{\IfFileExists{../ignore/#1}{\includegraphics[width=3.2cm,height=1.75cm,keepaspectratio]{../ignore/#1}}{\rule{0pt}{1.75cm}}}
+\newcommand{\anggotaK}[3]{\begin{minipage}[t]{0.46\textwidth}\centering\ttd{#3}\\[-2pt]\rule{5.8cm}{0.35pt}\\[3pt]\textbf{#1}\\#2\end{minipage}}
+\begin{document}
+\pagestyle{empty}
+\begin{center}
+{\Large\bfseries Persentase Kontribusi Anggota}\par\medskip
+TK 2 Analisis Numerik -- Kelompok A9 (Kelas A)
+\end{center}
+\bigskip
+\noindent Dokumen ini dikumpulkan terpisah dari laporan, sesuai Petunjuk Penulisan Dokumen Project Anum.
+\bigskip
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcp{5.2cm}}\toprule
+NPM & Nama & Kontribusi & Bagian utama\\\midrule
+2406402542 & Naufal Zafran Fadil & 25\% & Soal 1A (pencarian langkah, CGM), repositori, penyusunan akhir\\
+2406429563 & AMAR HAKIM & 25\% & Soal 1B (Quasi-Newton, perbandingan, visualisasi, analisis)\\
+2406397196 & Refki Septian & 25\% & Soal 2A (polinomial, spline linear, spline kubik natural)\\
+2406431334 & JENISA BUNGA SOLAGRACIA & 25\% & Soal 2B (galat, gambar, FLOP, waktu, analisis)\\\midrule
+ & Jumlah & 100\% & \\\bottomrule
+\end{tabular}
+\end{center}
+\bigskip
+
+\noindent Soal 1 dan Soal 2 masing-masing mencakup 50\% pekerjaan kelompok.
+% TODO: sesuaikan persentase bila kelompok sepakat lain, lalu bangun ulang dengan python build.py
+
+\vspace{1.5cm}
+\begin{center}
+\anggotaK{Naufal Zafran Fadil}{2406402542}{ttd_naufal.png}\hfill
+\anggotaK{AMAR HAKIM}{2406429563}{ttd_amar.png}\par\vspace{0.4cm}
+\anggotaK{Refki Septian}{2406397196}{ttd_refki.png}\hfill
+\anggotaK{JENISA BUNGA SOLAGRACIA}{2406431334}{ttd_jenisa.png}\par
+\end{center}
+\end{document}

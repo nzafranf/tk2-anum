@@ -1,6 +1,11 @@
 {
     "python": "3.12.4",
+    "implementation": "CPython",
     "numpy": "2.5.4",
     "os": "Windows-10-10.0.19045-SP0",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD"
+    "cpu": "AMD Ryzen 7 4700U with Radeon Graphics",
+    "logical_cpus": "8",
+    "clock": "time.perf_counter_ns",
+    "clock_monotonic": "True",
+    "clock_resolution_ns": "100"
 }

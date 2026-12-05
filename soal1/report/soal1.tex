@@ -18,7 +18,7 @@ diimplementasikan mandiri tanpa pustaka optimisasi maupun penyelesai sistem line
 serta Quasi-Newton varian BFGS dan DFP berbasis invers eksplisit matriks $2\times2$.
 
 Pada uji pemilihan pencarian langkah dengan CGM PR+, \emph{binary search} jauh mengungguli Armijo dalam iterasi (34 dan
-33 berbanding 1124 dan 1061), total evaluasi fungsi serta gradien (787 dan 766 berbanding 13\,437 dan 12\,672), maupun
+33 berbanding 1124 dan 1061), total evaluasi fungsi serta gradien (787 dan 766 berbanding 12\,313 dan 11\,611), maupun
 akurasi akhir, sehingga dipakai pada seluruh percobaan utama. Kedelapan pengujian varian konvergen ke minimum sejati
 $\bx^*=(1,1)$. Untuk CGM, PR+ konsisten mengungguli FR di kedua titik awal (34 vs.\ 35 iterasi pada Uji~1; 33 vs.\
 1401 iterasi pada Uji~2) dengan galat jarak orde $10^{-10}$--$10^{-9}$. Untuk Quasi-Newton, BFGS dan DFP menempuh
@@ -29,6 +29,11 @@ lembah $y=x^2$ secara monoton dengan konvergensi superlinear tanpa osilasi linta
 
 \setcounter{tocdepth}{1}
 \tableofcontents
+\medskip\noindent\textbf{Susunan laporan.} Pendahuluan memaparkan masalah Rosenbrock dan tujuan studi. Bagian Pencarian Langkah
+menguraikan binary search dan Armijo backtracking serta memilih salah satunya berdasarkan data. Bagian Varian Algoritma
+menguraikan dua varian CGM (FR dan PR+) dan dua varian Quasi-Newton (BFGS dan DFP). Bagian Perbandingan Hasil menyajikan
+delapan percobaan beserta jarak ke minimum; Visualisasi menampilkan lintasan dan peluruhan gradien untuk Uji~1; Analisis menjawab
+empat pertanyaan tugas; Kesimpulan merangkum hasil. Lampiran memuat kode program.
 \clearpage
 
 % ---- Bagian bernomor ----
@@ -145,7 +150,8 @@ sebelumnya, sehingga setiap percobaan $\alpha$ hanya memerlukan satu evaluasi $f
 Kedua metode diuji dengan CGM varian Polak--Ribi\`ere+ (PR+, Subbagian~\ref{sec:cgm}) dari kedua titik awal,
 $(-1.2,1)$ dan $(3,-2)$. Jumlah evaluasi dihitung oleh pembungkus fungsi yang menambah pencacah setiap kali $f$ atau
 $\nabla f$ dipanggil. Hitungan ini mencakup evaluasi di titik awal, evaluasi di dalam pencarian langkah, dan satu
-evaluasi $f$ serta $\nabla f$ di $\bx_{k+1}$ pada setiap iterasi. Tabel~\ref{tab:linesearch} memuat hasilnya, yang
+evaluasi $f$ serta $\nabla f$ di $\bx_{k+1}$ pada setiap iterasi. Evaluasi $f$ di titik yang sama persis dengan evaluasi
+$f$ terakhir tidak dihitung dua kali; pada Armijo, nilai $f$ titik yang diterima langsung menjadi $f(\bx_{k+1})$. Tabel~\ref{tab:linesearch} memuat hasilnya, yang
 dihasilkan oleh \texttt{soal1/code/exp\_linesearch.py}.
 
 \begin{table}[H]\centering
@@ -158,12 +164,12 @@ Uji & Metode & Iterasi & Evaluasi $f$ & Evaluasi $\nabla f$ & $f$ akhir & $\norm
 \end{table}
 
 Pada Tabel~\ref{tab:linesearch}, keempat percobaan konvergen ke $(1,1)$. Binary search memerlukan 34 dan 33
-iterasi, sedangkan Armijo memerlukan 1124 dan 1061 iterasi, atau sekitar 32 kali lebih banyak. Biaya per iterasi
+iterasi, sedangkan Armijo memerlukan 1124 dan 1061 iterasi, atau sekitar 32--33 kali lebih banyak. Biaya per iterasi
 binary search lebih besar, yaitu rata-rata $(752-1-34)/34\approx21.1$ evaluasi gradien dalam pencarian langkah,
-sesuai perkiraan 21 pada subbagian sebelumnya. Armijo memerlukan rata-rata $(12312-1-1124)/1124\approx9.95$
+sesuai perkiraan 21 pada subbagian sebelumnya. Armijo memerlukan rata-rata $(11188-1)/1124\approx9.95$
 percobaan $\alpha$ per iterasi pada uji~1. Dengan demikian, langkah yang diterima umumnya $2^{-9}\approx0.002$.
-Meski begitu, total evaluasi ($f$ ditambah $\nabla f$) binary search hanya 787 dan 766, dibandingkan 13\,437 dan
-12\,672 untuk Armijo, atau sekitar 17 kali lebih sedikit. Evaluasi $f$ dan $\nabla f$ Rosenbrock berbiaya sebanding,
+Meski begitu, total evaluasi ($f$ ditambah $\nabla f$) binary search hanya 787 dan 766, dibandingkan 12\,313 dan
+11\,611 untuk Armijo, atau sekitar 15 kali lebih sedikit. Evaluasi $f$ dan $\nabla f$ Rosenbrock berbiaya sebanding,
 sehingga perbandingan total ini wajar dipakai. Akurasi akhir binary search juga lebih baik. Norma gradien akhirnya
 $9.74\times10^{-8}$ dan $1.33\times10^{-8}$, sedangkan Armijo berhenti tepat di bawah toleransi ($9.61\times10^{-7}$
 dan $9.51\times10^{-7}$).
@@ -378,11 +384,12 @@ Quasi-Newton BFGS.}\label{fig:gradnorm}
 \end{figure}
 
 Perbedaan geometri lintasan tersebut tercermin langsung pada kurva peluruhan $\log_{10}\norm{\nabla f(\bx_k)}$ terhadap
-nomor iterasi $k$ di Gambar~\ref{fig:gradnorm}. Meskipun nilai fungsi $f(\bx_k)$ selalu turun monoton berkat pencarian
-langkah \emph{binary search}, norma gradien tidak bersifat monoton pada lembah melengkung. Pada CGM PR+, setiap kali
+nomor iterasi $k$ di Gambar~\ref{fig:gradnorm}. Pada Quasi-Newton BFGS nilai $f(\bx_k)$ turun monoton, sedangkan pada CGM PR+ nilai
+$f(\bx_k)$ tidak selalu turun karena \emph{binary search} hanya mencari $\phi'(\alpha)\approx0$ dan tidak menjamin penurunan
+$f$. Pada kedua metode, norma gradien tidak bersifat monoton pada lembah melengkung. Pada CGM PR+, setiap kali
 pencarian garis melintasi lengkungan lembah dan berhenti di lereng dinding seberang (seperti di sekitar $k=13$--$14$,
 $k=18$--$19$, dan $k=23$--$24$), kemiringan dinding yang curam membuat $\log_{10}\norm{\nabla f(\bx_k)}$ melonjak
-kembali hingga melampaui $+2$ (yakni $\norm{\nabla f}>100$), dan peluruhan cepat baru terjadi setelah $k=29$ saat fungsi
+kembali (hingga sekitar $+2{,}1$ pada $k=14$ dan sekitar $+1{,}5$ sampai $+1{,}6$ pada $k=19$ dan $k=24$), dan peluruhan cepat baru terjadi setelah $k=29$ saat fungsi
 sudah berperilaku hampir kuadratik di dekat $(1,1)$. Sebaliknya, pada Quasi-Newton BFGS fluktuasi awal jauh lebih
 teredam (tetap di bawah $+1$ sesudah $k=0$), lalu mulai $k=9$ kurva menukik semakin curam dari $-0.07$ ($k=9$),
 $-0.93$ ($k=10$), $-1.63$ ($k=11$), $-3.76$ ($k=12$), hingga $-6.23$ ($k=13$) menembus ambang konvergensi $-6$.
@@ -397,9 +404,9 @@ hingga~\ref{sec:visual}.
   \item \textbf{Metode pencarian langkah yang dipilih dan data pendukungnya.}
   Metode yang dipilih adalah \textbf{binary search}. Pada Tabel~\ref{tab:linesearch} dengan CGM PR+, \emph{binary
   search} mengungguli \emph{Armijo backtracking} secara telak di kedua titik awal pada ketiga tolok ukur: jumlah
-  iterasi sekitar 32 kali lebih sedikit (34 dan 33 iterasi berbanding 1124 dan 1061 iterasi), total evaluasi fungsi
-  dan gradien sekitar 17 kali lebih hemat ($35+752=787$ dan $34+732=766$ berbanding $12\,312+1125=13\,437$ dan
-  $11\,610+1062=12\,672$), serta akurasi akhir satu hingga empat orde besaran lebih tajam ($\norm{\nabla f}$ akhir
+  iterasi sekitar 32--33 kali lebih sedikit (34 dan 33 iterasi berbanding 1124 dan 1061 iterasi), total evaluasi fungsi
+  dan gradien sekitar 15 kali lebih hemat ($35+752=787$ dan $34+732=766$ berbanding $11\,188+1125=12\,313$ dan
+  $10\,549+1062=11\,611$), serta akurasi akhir satu hingga empat orde besaran lebih tajam ($\norm{\nabla f}$ akhir
   $9.74\times10^{-8}$ dan $1.33\times10^{-8}$ dengan $f\sim10^{-18}$, dibandingkan Armijo yang berhenti tepat di ambang
   $9.61\times10^{-7}$ dan $9.51\times10^{-7}$ dengan $f\sim10^{-14}$--$10^{-13}$).
 
@@ -442,8 +449,8 @@ hingga~\ref{sec:visual}.
 Implementasi dan pengujian mandiri metode CGM serta Quasi-Newton pada fungsi Rosenbrock menunjukkan bahwa pemilihan
 metode pencarian langkah dan mekanisme pembaruan arah sangat menentukan kinerja optimisasi pada lanskap berlembah sempit
 dan melengkung. Pencarian langkah mendekati eksak menggunakan \emph{binary search} pada turunan arah terbukti jauh lebih
-unggul daripada \emph{Armijo backtracking}, memangkas jumlah iterasi hingga 32 kali lipat dan total evaluasi fungsi
-serta gradien hingga 17 kali lipat pada CGM PR+, sekaligus menjamin terpenuhinya syarat kelengkungan positif bagi
+unggul daripada \emph{Armijo backtracking}, memangkas jumlah iterasi hingga 33 kali lipat dan total evaluasi fungsi
+serta gradien hingga 15 kali lipat pada CGM PR+, sekaligus menjamin terpenuhinya syarat kelengkungan positif bagi
 pembaruan matriks Quasi-Newton di seluruh pengujian. Di dalam keluarga masing-masing, varian Polak--Ribi\`ere+ (PR+)
 secara konsisten mengungguli Fletcher--Reeves (FR) berkat kemampuan pemotongan nol yang mencegah kemacetan arah lama
 (menghemat 33 berbanding 1401 iterasi pada Uji~2), sedangkan varian BFGS secara konsisten mengungguli DFP dalam

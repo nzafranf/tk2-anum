@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data import T_TEST                      # noqa: E402
+from data import T_TEST, Z_TEST              # noqa: E402
 from flops import flops_table                # noqa: E402
 
 BASE = Path(__file__).resolve().parents[1]
@@ -38,7 +39,8 @@ def main() -> None:
     fl = {r["model"]: r for r in flops_table()}
     models = list(dict.fromkeys(err["model"]))
 
-    pred, galat = [], []
+    pred = [r"\textit{Nilai asli} $z$ & " + " & ".join(f"{v:.6f}" for v in Z_TEST) + r"\\" + "\n" + r"\midrule"]
+    galat = []
     for m in models:
         g = err[err["model"] == m]
         pred.append(f"{label(m)} & " + " & ".join(f"{v:.6f}" for v in g["z_predicted"]) + r"\\")
@@ -52,7 +54,13 @@ def main() -> None:
     write("waktu_tabel.tex",
           [f"{label(m)} & {fl[m]['fit']} & {tim.loc[m, 'fit_time_us']:.2f} & "
            f"{fl[m]['eval']} & {tim.loc[m, 'eval_time_us']:.2f}" + r"\\" for m in models])
-    print("kolom uji:", list(T_TEST))
+    env = json.loads((BASE / "results" / "environment.json").read_text(encoding="utf-8"))
+    write("lingkungan.tex", [
+        f"Python {env['python']} ({env.get('implementation', 'CPython')}), NumPy {env['numpy']}, "
+        f"sistem operasi {env['os']}, prosesor {env['cpu']} ({env.get('logical_cpus', '?')} CPU logis). "
+        r"Jam: \texttt{time.perf\_counter\_ns} "
+        f"(monoton: {env.get('clock_monotonic', '?')}, resolusi nominal {env.get('clock_resolution_ns', '?')} ns)."])
+    print("titik uji:", [float(t) for t in T_TEST])
 
 
 if __name__ == "__main__":
