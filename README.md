@@ -12,7 +12,7 @@ common/            preamble.tex (format laporan) + cover.tex (halaman sampul, pa
 soal1/code/        Rosenbrock: common.py, linesearch.py, cgm.py, quasi_newton.py, run_experiments.py
 soal1/results/     CSV + grafik hasil (dibuat run_experiments.py)
 soal1/report/      soal1.tex  (+ generated/ = tabel LaTeX otomatis, figures/)
-soal2/code/        Interpolasi: data.py, models.py, flops.py, timing.py, run_experiments.py
+soal2/code/        Interpolasi: data.py, models.py, flops.py, timing.py, run_experiments.py, export_report.py
 soal2/results/     CSV + grafik hasil
 soal2/report/      soal2.tex  (+ generated/, figures/)
 ignore/            tanda tangan ttd_naufal.png, ttd_amar.png, ttd_refki.png, ttd_jenisa.png (TIDAK di-commit)
@@ -26,6 +26,7 @@ Python 3.12, lalu `pip install -r requirements.txt`.
 ```bash
 python soal1/code/run_experiments.py     # hasil Soal 1 -> soal1/results/
 python soal2/code/run_experiments.py     # hasil Soal 2 -> soal2/results/
+python soal2/code/export_report.py        # tabel LaTeX bagian 6-10 -> soal2/report/generated/
 python build.py soal1                    # cek cepat satu laporan -> build/soal1/soal1.pdf
 python build.py                          # PDF gabungan + ZIP -> submission/
 ```

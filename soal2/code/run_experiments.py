@@ -141,7 +141,7 @@ def plot_errors(errors):
     axes[0].set_xlabel("Waktu uji (s)")
     axes[0].set_ylabel("Galat absolut (mm)")
     axes[0].set_xticks(T_TEST)
-    axes[0].legend(fontsize=8)
+    axes[0].legend(fontsize=7, ncol=2, loc="upper center")
 
     # Panel B: Norma L2
     l2 = errors.groupby("model")["l2_error"].first()
@@ -155,12 +155,14 @@ def plot_errors(errors):
 
     axes[1].axhline(
         l2["Linear Spline"],
+        color="tab:green",
         linestyle="--",
         label="Linear Spline"
     )
 
     axes[1].axhline(
         l2["Natural Cubic Spline"],
+        color="tab:red",
         linestyle="--",
         label="Natural Cubic Spline"
     )

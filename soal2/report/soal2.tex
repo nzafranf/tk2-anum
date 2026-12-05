@@ -8,16 +8,27 @@
 Kelompok A9 -- Soal 2, TK 2 Analisis Numerik
 \end{center}
 
-% ---- Rangkuman (~1/2 halaman, tidak dinomori). Ditulis TERAKHIR. ----
 \section*{Rangkuman}
-% TODO: masalah, model (polinomial d=2..9, spline linear, spline kubik natural), galat, FLOP, waktu, rekomendasi.
+Soal ini memprediksi amplitudo getaran tanah $z$ (mm) pada lima waktu yang tidak termasuk data latih,
+dari sepuluh pengamatan di $t=0,\ldots,9$ detik. Sepuluh model interpolasi dibentuk tanpa pustaka numerik:
+polinomial basis standar derajat $2$ sampai $9$ (matriks Vandermonde, eliminasi Gauss pivot parsial, evaluasi Horner),
+spline linear, dan spline kubik natural (sistem tridiagonal dengan algoritma Thomas). Galat diukur dengan norma
+$\ell_2$ pada lima titik uji. Spline kubik natural terbaik ($0{,}0908$ mm), disusul spline linear ($0{,}1809$ mm);
+polinomial terbaik adalah $d=4$ ($0{,}3348$ mm) dan terburuk $d=9$ ($1{,}2431$ mm) karena osilasi di ujung interval.
+Pembentukan polinomial memerlukan $40$ ($d=2$) sampai $915$ ($d=9$) FLOP, spline kubik $195$ FLOP; waktu terukur
+tiap panggilan berkisar $15$--$303$ $\mu$s. Kami merekomendasikan spline kubik natural.
 
 \setcounter{tocdepth}{1}
 \tableofcontents
 \clearpage
 
 \section{Pendahuluan}
-% TODO (ditulis terakhir).
+Sensor getaran tanah kehilangan beberapa sampel; nilai yang hilang harus diperkirakan dari sampel yang tersisa.
+Laporan ini membandingkan tiga keluarga interpolasi pada sepuluh data latih sama jarak: polinomial basis standar
+(derajat $2$--$9$), spline linear, dan spline kubik natural. Bagian~\ref{sec:data} menyajikan data,
+Bagian~\ref{sec:poly}--\ref{sec:cubspline} menurunkan dan menuliskan algoritma ketiga model, Bagian~\ref{sec:galat}--\ref{sec:visual}
+memberi galat pada lima titik uji beserta grafiknya, Bagian~\ref{sec:flop}--\ref{sec:waktu} menghitung FLOP dan mengukur waktu,
+dan Bagian~\ref{sec:analisis} memilih model. Seluruh algoritma ditulis sendiri; pustaka hanya dipakai untuk larik, tabel, dan grafik.
 
 \section{Data}\label{sec:data}
 Data berupa waktu $t$ dalam detik dan amplitudo getaran tanah $z$ dalam
@@ -231,27 +242,176 @@ kedua syarat batas natural. Pengujian juga memakai simpul tidak seragam
 dan kasus dua titik yang harus menghasilkan garis lurus.
 
 \section{Prediksi dan Galat}\label{sec:galat}
-% Tugas (iv): tabel z_hat, z, |z_hat - z|, norma l2 untuk tiap model.
+Setiap model dari Bagian~\ref{sec:poly}--\ref{sec:cubspline} dievaluasi pada lima waktu uji
+(Tabel~\ref{tab:uji}), sehingga diperoleh $10\times5=50$ prediksi $\hat z_k$.
+Untuk titik uji ke-$k$ galat absolutnya $|\hat z_k-z_k|$, dan ringkasan per model adalah norma
+\begin{equation}\label{eq:norma}
+E_2=\sqrt{\sum_{k=1}^{5}(\hat z_k-z_k)^2}.
+\end{equation}
+Tabel~\ref{tab:pred} memuat prediksi, sedangkan Tabel~\ref{tab:galat} memuat galat absolut
+dan $E_2$; keduanya dalam mm dan dihitung dari presisi penuh (hanya ditampilkan enam desimal).
+Nilai acuan $z_k$ adalah $0{,}038876$, $0{,}072253$, $0{,}941176$, $0{,}095175$, dan $0{,}047617$ mm.
+\begin{table}[H]
+\centering
+\caption{Prediksi $\hat z$ (mm) pada lima waktu uji.}\label{tab:pred}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}\toprule
+Model & $t=0{,}25$ & $t=1{,}5$ & $t=4{,}5$ & $t=7{,}5$ & $t=8{,}75$\\\midrule
+\isitabel{generated/pred_tabel.tex}
+\bottomrule\end{tabular}
+\endgroup
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Galat absolut (mm) pada lima waktu uji dan norma $E_2$ (mm).}\label{tab:galat}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}\toprule
+Model & $t=0{,}25$ & $t=1{,}5$ & $t=4{,}5$ & $t=7{,}5$ & $t=8{,}75$ & $E_2$\\\midrule
+\isitabel{generated/galat_tabel.tex}
+\bottomrule\end{tabular}
+\endgroup
+\end{table}
+Pada Tabel~\ref{tab:galat}, $E_2$ terkecil dicapai spline kubik natural ($0{,}0908$ mm),
+disusul spline linear ($0{,}1809$ mm), dan polinomial terbaik adalah $d=4$ ($0{,}3348$ mm).
+Polinomial terburuk adalah $d=9$ ($1{,}2431$ mm), yang lebih dari $13$ kali norma spline kubik.
 
 \section{Visualisasi}\label{sec:visual}
-% Tugas (v): Gambar 1 (kurva poli + spline, 201 titik, penanda latih/uji), Gambar 2 (galat per titik uji; norma l2 vs derajat + 2 garis mendatar).
+Gambar~\ref{fig:kurva} menampilkan kurva setiap model pada 201 titik sama jarak di $[0,9]$,
+bersama data latih (lingkaran hitam) dan data uji (tanda silang merah).
+Panel kiri memperlihatkan polinomial: kurva berderajat tinggi melewati titik latih yang dipakainya
+tetapi berosilasi di antara titik, terutama dekat ujung interval ($t<1$ dan $t>8$), dengan
+amplitudo mencapai sekitar $\pm1$ mm padahal data berkisar $0{,}03$--$0{,}91$ mm.
+Polinomial $d=2$ dan $d=3$ terlalu kaku untuk puncak tajam di sekitar $t=5$.
+Panel kanan menunjukkan kedua spline yang mengikuti data dengan halus; spline kubik
+membulatkan puncak, sedangkan spline linear membentuk sudut pada simpul.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig1_curves.pdf}
+\caption{Kurva interpolasi: polinomial $d=2,\ldots,9$ (kiri) dan spline (kanan).}\label{fig:kurva}
+\end{figure}
+Gambar~\ref{fig:galat} merangkum galat. Panel kiri menggambar galat absolut tiap model di lima
+waktu uji; panel kanan membandingkan $E_2$ terhadap derajat polinomial, dengan dua garis mendatar
+untuk kedua spline.
+Kurva $E_2$ tidak monoton: turun dari $d=3$ ke $d=4$, naik hingga $d=7$, turun di $d=8$, lalu naik
+tajam di $d=9$. Kedua garis spline berada di bawah seluruh titik polinomial.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig2_errors.pdf}
+\caption{Galat absolut per titik uji (kiri) dan norma $E_2$ terhadap derajat polinomial (kanan).}\label{fig:galat}
+\end{figure}
 
 \section{Jumlah Operasi (FLOP)}\label{sec:flop}
-% Tugas (vi): hitung pembentukan vs evaluasi lima titik uji; tunjukkan cara menghitung.
+Satu FLOP adalah satu operasi $+$, $-$, $\times$, atau $\div$ pada bilangan riil. Perbandingan, pemilihan
+pivot, pengindeksan, penyalinan, dan operasi bilangan bulat tidak dihitung. Hitungan mengikuti loop pada
+\texttt{models.py} dan dipisahkan menjadi pembentukan model dan evaluasi di lima titik uji.
+Fungsinya ada di \texttt{soal2/code/flops.py}.
+
+\paragraph{Polinomial derajat $d$ ($N=d+1$).}
+Pemetaan $x=2t/9-1$ memakai $3$ FLOP per simpul, jadi $3N$. Kolom $2,\ldots,d$ matriks Vandermonde
+masing-masing satu perkalian per baris, jadi $N(d-1)$. Pada eliminasi dengan $r$ baris tersisa di bawah pivot,
+tiap baris memakai $1$ pembagian untuk faktor, $2r$ untuk pembaruan matriks, dan $2$ untuk ruas kanan,
+sehingga satu tahap memakai $r(2r+3)$ dan seluruhnya $\sum_{r=1}^{N-1}r(2r+3)$. Substitusi mundur memakai
+$N$ pembagian dan $N(N-1)/2$ pasangan kali--kurang, jadi $N^2$. Maka
+\begin{equation}\label{eq:flopfitpoly}
+F_{\text{fit}}^{\text{poli}}(d)=N(d+2)+\sum_{r=1}^{N-1}r(2r+3)+N^2,\qquad
+F_{\text{eval}}^{\text{poli}}(d)=5(3+2d),
+\end{equation}
+dengan evaluasi per titik berupa pemetaan ($3$) dan Horner ($d$ kali, masing-masing satu kali dan satu tambah).
+Contoh $d=2$ ($N=3$): $3\cdot4+(5+14)+9=40$ FLOP.
+
+\paragraph{Spline linear ($n=10$ titik).}
+Tiap segmen memakai selisih waktu, selisih amplitudo, dan pembagian: $F_{\text{fit}}=3(n-1)=27$.
+Evaluasi per titik memakai $u=t-t_i$ ($1$) dan Horner derajat satu ($2$), jadi $F_{\text{eval}}=5\cdot3=15$.
+
+\paragraph{Spline kubik natural ($n=10$).}
+Langkah-langkahnya: $3(n-1)$ untuk $h_i$, selisih, dan kemiringan; $2(n-2)$ untuk ruas kanan;
+$8(n-2)$ untuk sapuan maju Thomas ($4$ untuk diagonal, $1$ untuk $\mu_i$, $3$ untuk ruas kanan tereduksi);
+$2(n-2)$ untuk sapuan mundur; dan $8(n-1)$ untuk koefisien $b_i$ ($5$) dan $d_i$ ($3$) per segmen. Totalnya
+\begin{equation}\label{eq:flopcubic}
+F_{\text{fit}}^{\text{kubik}}=3(n-1)+12(n-2)+8(n-1)=23n-35=195,\qquad F_{\text{eval}}=5\cdot7=35,
+\end{equation}
+dengan evaluasi per titik memakai $u$ ($1$) dan Horner derajat tiga ($6$).
+Hasil seluruh model terlihat pada Tabel~\ref{tab:flop}.
+\begin{table}[H]
+\centering
+\caption{Jumlah FLOP pembentukan model dan evaluasi lima titik uji.}\label{tab:flop}
+\begin{tabular}{lrr}\toprule
+Model & Pembentukan & Evaluasi (5 titik)\\\midrule
+\isitabel{generated/flops_tabel.tex}
+\bottomrule\end{tabular}
+\end{table}
+FLOP pembentukan polinomial tumbuh kubik terhadap $d$ (dari $40$ pada $d=2$ menjadi $915$ pada $d=9$) karena
+eliminasi Gauss, sedangkan FLOP evaluasinya linear dalam $d$. Spline linear paling murah ($27$ dan $15$ FLOP),
+dan spline kubik natural ($195$ dan $35$) lebih mahal daripada polinomial $d=4$ ($145$ FLOP pembentukan)
+tetapi lebih murah daripada polinomial $d\ge5$ ($\ge233$ FLOP).
 
 \section{Waktu Eksekusi}\label{sec:waktu}
-% Tugas (vii): perf_counter; median 5 rangkaian x 100 panggilan; sebut lingkungan eksekusi + satuan.
+Waktu diukur dengan \texttt{time.perf\_counter\_ns} (jam monoton beresolusi tinggi). Untuk setiap model dan tahap
+dilakukan pemanasan lebih dulu, lalu lima rangkaian masing-masing $100$ panggilan; durasi rangkaian dibagi $100$
+dan yang dilaporkan adalah \emph{median} kelima nilai, dalam mikrodetik ($\mu$s) per panggilan.
+Satu panggilan pembentukan membentuk model dari sepuluh data latih; satu panggilan evaluasi menghitung kelima titik uji.
+Pembacaan berkas, pencetakan, galat, dan grafik berada di luar pengukuran. Lingkungan eksekusi:
+Python 3.12.4, NumPy 2.5.4, Windows 10 (build 19045), prosesor AMD64 Family 23 Model 96 (AuthenticAMD);
+kode: \texttt{soal2/code/timing.py}. Tabel~\ref{tab:waktu} membandingkan waktu dengan FLOP.
+\begin{table}[H]
+\centering
+\caption{FLOP dan waktu median per panggilan ($\mu$s).}\label{tab:waktu}
+\begingroup\footnotesize
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{Pembentukan} & \multicolumn{2}{c}{Evaluasi 5 titik}\\
+Model & FLOP & $\mu$s & FLOP & $\mu$s\\\midrule
+\isitabel{generated/waktu_tabel.tex}
+\bottomrule\end{tabular}
+\endgroup
+\end{table}
+Waktu pembentukan polinomial naik dari $48{,}08$ menjadi $302{,}84$ $\mu$s ($6{,}3\times$), sejalan dengan arah FLOP
+($22{,}9\times$) tetapi jauh lebih landai. Waktu evaluasi hanya berubah dari $16{,}65$ ke $28{,}72$ $\mu$s ($1{,}7\times$)
+padahal FLOP-nya naik $3\times$ ($35\to105$).
+Spline linear memerlukan FLOP evaluasi paling sedikit ($15$) tetapi waktunya ($19{,}16$ $\mu$s) lebih lama daripada
+polinomial $d=2$ ($16{,}65$ $\mu$s, $35$ FLOP). Ini terjadi karena evaluasi polinomial divektorkan NumPy untuk kelima
+titik sekaligus, sedangkan spline mencari segmen (pencarian biner) dan menjalankan loop Python per titik.
+Karena itu pada implementasi ini jumlah FLOP bukan prediktor waktu yang akurat; ia lebih tepat sebagai ukuran
+pertumbuhan kerja numerik untuk data yang jauh lebih besar.
 
 \section{Analisis}\label{sec:analisis}
-% Tugas (viii): tren galat vs derajat, tengah vs ujung, FLOP vs waktu, pilih satu model + alasan.
+\paragraph{Tren galat terhadap derajat.}
+Galat polinomial tidak turun saat derajat naik (Tabel~\ref{tab:galat}, Gambar~\ref{fig:galat}).
+$E_2$ minimum terjadi di $d=4$ ($0{,}3348$ mm) dan maksimum di $d=9$ ($1{,}2431$ mm). Derajat tinggi
+menyisipkan lebih banyak simpul sama jarak sehingga kurva berosilasi di antara simpul (fenomena Runge,
+Gambar~\ref{fig:kurva} kiri). Derajat rendah ($d=2,3$) tidak cukup lentur untuk puncak tajam di $t\approx5$:
+$d=3$ salah $0{,}6386$ mm di $t=4{,}5$. Nilai $d=4$ yang tampak baik sebagian kebetulan, karena tren
+tidak monoton ($d=8$ lebih baik daripada $d=7$); hanya lima titik uji yang digunakan.
+
+\paragraph{Tengah dibanding ujung.}
+Polinomial berderajat $\ge6$ paling salah di dekat ujung: $d=9$ salah $1{,}0873$ mm di $t=8{,}75$ dan
+$d=6$ salah $0{,}6935$ mm di $t=0{,}25$. Sebaliknya spline hampir tepat di ujung ($0{,}0001$--$0{,}0076$ mm), karena
+data di sana datar dan spline hanya bergantung pada simpul tetangga. Galat kedua spline justru terbesar di tengah, di
+$t=4{,}5$ ($0{,}1806$ dan $0{,}0904$ mm): nilai uji $0{,}9412$ mm melampaui kedua simpul di sekitarnya ($0{,}6065$ dan $0{,}9146$),
+yaitu puncak tajam yang tidak terwakili sepuluh titik latih. Galat di titik ini mendominasi $E_2$ spline.
+
+\paragraph{FLOP dan waktu.}
+Sesuai Bagian~\ref{sec:flop}--\ref{sec:waktu}, biaya pembentukan polinomial naik cepat terhadap $d$ (FLOP kubik),
+sedangkan biaya evaluasinya linear dan kecil. Pada skala sekecil ini (sepuluh titik, lima prediksi) semua model selesai
+dalam di bawah $0{,}31$ ms, dan perbedaan waktu evaluasi hanya beberapa $\mu$s; yang menentukan adalah
+\emph{overhead} Python, sehingga FLOP tidak memprediksi urutan waktu secara tepat.
+
+\paragraph{Pilihan model.}
+Untuk data ini kami memilih \textbf{spline kubik natural}: galatnya terkecil ($E_2=0{,}0908$ mm, setengah spline linear dan
+sekitar $3{,}7\times$ lebih kecil dari polinomial terbaik), kurvanya halus ($C^2$) tanpa osilasi, dan biayanya moderat
+($195$ FLOP pembentukan, $35$ FLOP evaluasi, sekitar $44{,}8$ dan $21{,}6$ $\mu$s). Spline linear layak bila kecepatan
+pembentukan lebih penting ($14{,}74$ $\mu$s) dan galat dua kali lipat dapat diterima. Polinomial tidak direkomendasikan:
+tidak ada derajat yang mengungguli spline, dan derajat tinggi tidak stabil.
+Kesimpulan ini terbatas pada lima titik uji dan satu mesin pengukur.
 
 \section{Kesimpulan}
-% TODO: 1--2 paragraf.
+Spline kubik natural memberi prediksi terbaik ($E_2=0{,}0908$ mm) dengan biaya komputasi kecil, diikuti spline linear
+($0{,}1809$ mm). Galat polinomial tidak berkurang dengan naiknya derajat; $d=4$ terbaik ($0{,}3348$ mm) dan $d=9$ terburuk
+($1{,}2431$ mm) akibat osilasi di dekat ujung interval. FLOP pembentukan polinomial tumbuh kubik terhadap $d$ ($40$ hingga $915$),
+tetapi waktu terukur dibentuk terutama oleh \emph{overhead} implementasi Python.
 
 \begin{thebibliography}{9}
 \renewcommand{\refname}{Referensi}
 \bibitem{sauer} T. Sauer, \emph{Numerical Analysis}, edisi ke-3. Pearson, 2018, Bab 3.
-% TODO: tambah referensi yang benar-benar dipakai (bukan slide kuliah).
 \end{thebibliography}
 
 \appendix
@@ -275,5 +435,11 @@ $k$ & $d=2$ & $d=3$ & $d=4$ & $d=5$ & $d=6$ & $d=7$ & $d=8$ & $d=9$\\\midrule
 \bottomrule\end{tabular}
 \endgroup
 \end{table}
-% TODO 2B: lampiran tambahan jika diperlukan.
+\subsection{Kode program}\label{app:kode}
+Kode~\ref{code:models} memuat pembentukan dan evaluasi ketiga model, Kode~\ref{code:flops} hitungan FLOP,
+Kode~\ref{code:timing} protokol waktu, dan Kode~\ref{code:run} program eksperimen yang menghasilkan galat, gambar, dan waktu.
+\lstinputlisting[caption={Model interpolasi (\texttt{soal2/code/models.py}).},label={code:models}]{../code/models.py}
+\lstinputlisting[caption={Hitungan FLOP (\texttt{soal2/code/flops.py}).},label={code:flops}]{../code/flops.py}
+\lstinputlisting[caption={Pengukuran waktu (\texttt{soal2/code/timing.py}).},label={code:timing}]{../code/timing.py}
+\lstinputlisting[caption={Program eksperimen (\texttt{soal2/code/run\_experiments.py}).},label={code:run}]{../code/run_experiments.py}
 \end{document}
